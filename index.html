@@ -267,8 +267,24 @@
     };
     btnRowEl.appendChild(cancelBtn);
   }
+  var sharedAudioCtx = null;
+  function primeAudio(){
+    try{
+      if(!sharedAudioCtx){
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        sharedAudioCtx = new Ctx();
+      }
+      if(sharedAudioCtx.state === "suspended"){ sharedAudioCtx.resume(); }
+      // Play a near-silent blip synchronously within this tap to fully unlock audio on iOS Safari.
+      var o = sharedAudioCtx.createOscillator(); var g = sharedAudioCtx.createGain();
+      o.connect(g); g.connect(sharedAudioCtx.destination);
+      g.gain.value = 0.0001;
+      o.start(); o.stop(sharedAudioCtx.currentTime + 0.01);
+    }catch(e){ /* Web Audio unavailable; visual cue still shows */ }
+  }
   function startTimer(totalSec, displayEl, btnRowEl){
     stopTimer();
+    primeAudio();
     timerTotalSec = totalSec;
     timerEndAt = Date.now() + totalSec*1000;
     timerFinished = false;
@@ -295,7 +311,8 @@
   function beep(){
     try{
       var Ctx = window.AudioContext || window.webkitAudioContext;
-      var ctx = new Ctx();
+      var ctx = sharedAudioCtx || new Ctx();
+      if(ctx.state === "suspended"){ ctx.resume(); }
       var beepCount = 3, beepDur = 0.25, gap = 0.2;
       for(var i=0; i<beepCount; i++){
         var startAt = ctx.currentTime + i*(beepDur+gap);
@@ -305,7 +322,6 @@
         osc.start(startAt);
         osc.stop(startAt + beepDur);
       }
-      setTimeout(function(){ ctx.close(); }, (beepCount*(beepDur+gap) + 0.2) * 1000);
     }catch(e){ /* audio not available; visual cue still shows */ }
   }
 
