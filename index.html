@@ -209,7 +209,7 @@
   "use strict";
 
   var STORE_KEY = "tally_v1";
-  var APP_VERSION = "1.0.0";
+  var APP_VERSION = "1.1.1";
   var PLAYER_COLORS = ["#E8A33D","#3FA796","#D9695F","#6E9BE8","#B285E0","#E0B23F",
                         "#5FBF7A","#E07FA8","#7FC7D9","#D98A4F","#8C9EE0","#C9D95F",
                         "#F2876B","#4FA6A6","#C77DD9","#9BC15C","#5F8FE0","#E0955F",
@@ -236,7 +236,7 @@
   var DB = loadState();
   function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(DB)); }
 
-  var state = { view:"home", draftPlayerIds: [], draftTemplateId:null, editingTemplate:null, historyDetailId:null, sortByRank:false };
+  var state = { view:"home", draftPlayerIds: [], draftTemplateId:null, editingTemplate:null, historyDetailId:null, sortByRank:true };
   var timerHandle = null, timerEndAt = null, timerTotalSec = null, timerFinished = false;
   var firstHandle = null, firstResultName = null, firstSpinning = false;
 
@@ -326,6 +326,7 @@
   function nav(view, extra){
     state.view = view;
     state.editingRoundIndex = null;
+    state.showAddPlayer = false;
     stopTimer();
     stopFirstSpin();
     if(extra) Object.assign(state, extra);
@@ -883,10 +884,20 @@
   }
 
   // ---------- GAME PLAY ----------
+  function nextAvailableColorForGame(game, playerIsJeff){
+    if(playerIsJeff) return JEFF_PURPLE;
+    var used = {};
+    game.players.forEach(function(p){ used[p.color] = true; });
+    var ptr = 0, color;
+    do { color = getPlayerColor(ptr); ptr++; } while(color === JEFF_PURPLE || used[color]);
+    return color;
+  }
+
   function renderGame(main){
     var game = DB.currentGame || (DB.history.find(function(h){return h.id===state.viewingFinishedId;}));
     if(!game){ nav("home"); return; }
     var finished = game.status === "finished";
+    var maxRoundsPlayed = game.players.length ? game.players[0].rounds.length : 0;
 
     if(finished){
       var banner = el("div","winner-banner");
@@ -907,6 +918,85 @@
     sortBtn.onclick = function(){ state.sortByRank = !state.sortByRank; render(); };
     sortRow.appendChild(sortBtn);
     wrap.appendChild(sortRow);
+
+    // ---- Fix a Round: discoverable dropdown + inline edit panel, always near the top ----
+    var isEditingRound = false;
+    var editWrap = null;
+    if(maxRoundsPlayed > 0){
+      var fixWrap = el("div","");
+      fixWrap.style.cssText = "padding:14px 16px 16px;border-top:1px solid var(--paper-line);margin-top:6px;";
+      var fixLabel = el("div","","Fix a Round");
+      fixLabel.style.cssText = "font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-dim);margin-bottom:8px;";
+      fixWrap.appendChild(fixLabel);
+
+      var roundSelect = document.createElement("select");
+      roundSelect.style.cssText = "width:100%;background:#fff;color:var(--ink);border:1px solid var(--paper-line);border-radius:10px;padding:12px 14px;font-family:var(--font-body);font-size:15px;";
+      var placeholderOpt = document.createElement("option");
+      placeholderOpt.value = ""; placeholderOpt.textContent = "Select a round to correct…";
+      roundSelect.appendChild(placeholderOpt);
+      for(var ri=0; ri<maxRoundsPlayed; ri++){
+        var opt = document.createElement("option");
+        opt.value = String(ri); opt.textContent = "Round " + (ri+1);
+        roundSelect.appendChild(opt);
+      }
+      var currentEditVal = (state.editingRoundIndex !== null && state.editingRoundIndex !== undefined && state.editingRoundIndex < maxRoundsPlayed) ? String(state.editingRoundIndex) : "";
+      roundSelect.value = currentEditVal;
+      roundSelect.onchange = function(){
+        state.editingRoundIndex = this.value === "" ? null : parseInt(this.value, 10);
+        render();
+      };
+      fixWrap.appendChild(roundSelect);
+
+      isEditingRound = (state.editingRoundIndex !== null && state.editingRoundIndex !== undefined && state.editingRoundIndex < maxRoundsPlayed);
+      if(isEditingRound){
+        var editR = state.editingRoundIndex;
+        var editEntry = el("div","round-entry");
+        editEntry.style.cssText = "padding:14px 0 0;";
+        editEntry.appendChild(el("div","round-entry-title","Edit Round "+(editR+1)));
+        var editInputs = {};
+        game.players.forEach(function(p){
+          var row = el("div","re-row");
+          var dot = el("div","dot"); dot.style.background=p.color; dot.style.width="10px"; dot.style.height="10px";
+          row.appendChild(dot);
+          row.appendChild(el("div","re-name", escapeHtml(p.name)));
+          var inp = document.createElement("input");
+          inp.type="number"; inp.inputMode="numeric";
+          var existing = p.rounds[editR];
+          inp.value = (existing !== undefined && existing !== null) ? existing : 0;
+          editInputs[p.id] = inp;
+          row.appendChild(inp);
+          editEntry.appendChild(row);
+        });
+        var editActions = el("div","re-actions");
+        var saveEditBtn = el("button","btn btn-primary","Save Changes");
+        saveEditBtn.onclick = function(){
+          game.players.forEach(function(p){
+            var v = parseInt(editInputs[p.id].value, 10);
+            if(isNaN(v)) v = 0;
+            p.rounds[editR] = v;
+          });
+          refreshTotals(game);
+          if(game.status === "finished"){
+            game.winnerIds = currentLeaderIds(game);
+          } else {
+            checkAutoEnd(game);
+            if(game.status === "finished") state.viewingFinishedId = game.id;
+          }
+          if(DB.currentGame && DB.currentGame.id === game.id) DB.currentGame = game;
+          save();
+          state.editingRoundIndex = null;
+          render();
+        };
+        var cancelEditBtn = el("button","btn btn-ghost","Cancel");
+        cancelEditBtn.onclick = function(){ state.editingRoundIndex = null; render(); };
+        editActions.appendChild(saveEditBtn); editActions.appendChild(cancelEditBtn);
+        editEntry.appendChild(editActions);
+        fixWrap.appendChild(editEntry);
+      } else {
+        fixWrap.appendChild(el("p","hint","Or tap any round number in the table below."));
+      }
+      wrap.appendChild(fixWrap);
+    }
 
     var tableWrap = el("div","sc-table");
     var table = document.createElement("table"); table.className="scores";
@@ -931,7 +1021,6 @@
     thead.appendChild(htr); table.appendChild(thead);
 
     var tbody = document.createElement("tbody");
-    var maxRoundsPlayed = game.players.length ? game.players[0].rounds.length : 0;
     for(var r=0; r<maxRoundsPlayed; r++){
       var tr = document.createElement("tr");
       var td0 = document.createElement("td"); td0.className="rnd-label";
@@ -943,7 +1032,8 @@
       tr.appendChild(td0);
       displayPlayers.forEach(function(p){
         var td = document.createElement("td");
-        td.textContent = p.rounds[r] !== undefined ? p.rounds[r] : "–";
+        var val = p.rounds[r];
+        td.textContent = (val !== undefined && val !== null) ? val : "–";
         tr.appendChild(td);
       });
       tbody.appendChild(tr);
@@ -996,7 +1086,6 @@
     }
 
     main.appendChild(wrap);
-    main.appendChild(el("p","hint","Tap any round number above to fix a mistake."));
 
     if(!finished){
       var toolsWrap = el("div","scorecard-wrap"); toolsWrap.style.marginTop = "14px";
@@ -1051,59 +1140,67 @@
       }
       toolsBody.appendChild(timerBtnRow);
 
+      var addPlayerToggleBtn = el("button","btn btn-ghost btn-sm","+ Add Player");
+      addPlayerToggleBtn.style.marginTop = "18px";
+      addPlayerToggleBtn.onclick = function(){ state.showAddPlayer = !state.showAddPlayer; render(); };
+      toolsBody.appendChild(addPlayerToggleBtn);
+
+      if(state.showAddPlayer){
+        var addPanel = el("div","");
+        addPanel.style.cssText = "margin-top:12px;";
+        var availableRoster = DB.players.filter(function(p){
+          return !game.players.some(function(gp){ return gp.id === p.id; });
+        });
+        if(availableRoster.length){
+          availableRoster.forEach(function(p){
+            var row = el("div","list-row");
+            row.style.cssText = "cursor:pointer;margin-bottom:6px;padding:10px 14px;";
+            row.innerHTML = '<div class="rowmain"><div class="rowtitle" style="font-size:14px;">'+escapeHtml(p.name)+'</div></div>';
+            row.onclick = function(){
+              var color = nextAvailableColorForGame(game, isJeff(p.name));
+              var missedRounds = maxRoundsPlayed;
+              game.players.push({ id: p.id, name: p.name, color: color, rounds: new Array(missedRounds).fill(null), total: 0 });
+              DB.currentGame = game;
+              save();
+              state.showAddPlayer = false;
+              render();
+            };
+            addPanel.appendChild(row);
+          });
+        } else {
+          addPanel.appendChild(el("p","hint","Everyone in your roster is already in this game."));
+        }
+        var quickAddRow = el("div","inline-add");
+        var qInput = document.createElement("input");
+        qInput.type="text"; qInput.placeholder="Add new player & include them";
+        var qBtn = el("button","btn btn-primary btn-sm","Add");
+        qBtn.onclick = function(){
+          var name = qInput.value.trim();
+          if(!name) return;
+          var newP = {id: uid(), name: name};
+          DB.players.push(newP);
+          var color = nextAvailableColorForGame(game, isJeff(name));
+          var missedRounds = maxRoundsPlayed;
+          game.players.push({ id: newP.id, name: newP.name, color: color, rounds: new Array(missedRounds).fill(null), total: 0 });
+          DB.currentGame = game;
+          save();
+          state.showAddPlayer = false;
+          render();
+        };
+        qInput.addEventListener("keydown", function(e){ if(e.key==="Enter") qBtn.click(); });
+        quickAddRow.appendChild(qInput); quickAddRow.appendChild(qBtn);
+        addPanel.appendChild(quickAddRow);
+        toolsBody.appendChild(addPanel);
+      }
+
       toolsWrap.appendChild(toolsBody);
       main.appendChild(toolsWrap);
     }
 
-    var isEditingRound = (state.editingRoundIndex !== null && state.editingRoundIndex !== undefined && state.editingRoundIndex < maxRoundsPlayed);
-
-    if(isEditingRound){
-      var editR = state.editingRoundIndex;
-      var editWrap = el("div","scorecard-wrap"); editWrap.style.marginTop = "14px";
-      var editEntry = el("div","round-entry");
-      editEntry.appendChild(el("div","round-entry-title","Edit Round "+(editR+1)));
-      var editInputs = {};
-      game.players.forEach(function(p){
-        var row = el("div","re-row");
-        var dot = el("div","dot"); dot.style.background=p.color; dot.style.width="10px"; dot.style.height="10px";
-        row.appendChild(dot);
-        row.appendChild(el("div","re-name", escapeHtml(p.name)));
-        var inp = document.createElement("input");
-        inp.type="number"; inp.inputMode="numeric";
-        inp.value = (p.rounds[editR] !== undefined ? p.rounds[editR] : 0);
-        editInputs[p.id] = inp;
-        row.appendChild(inp);
-        editEntry.appendChild(row);
-      });
-      var editActions = el("div","re-actions");
-      var saveEditBtn = el("button","btn btn-primary","Save Changes");
-      saveEditBtn.onclick = function(){
-        game.players.forEach(function(p){
-          var v = parseInt(editInputs[p.id].value, 10);
-          if(isNaN(v)) v = 0;
-          p.rounds[editR] = v;
-        });
-        refreshTotals(game);
-        if(game.status === "finished"){
-          game.winnerIds = currentLeaderIds(game);
-        } else {
-          checkAutoEnd(game);
-          if(game.status === "finished") state.viewingFinishedId = game.id;
-        }
-        if(DB.currentGame && DB.currentGame.id === game.id) DB.currentGame = game;
-        save();
-        state.editingRoundIndex = null;
-        render();
-      };
-      var cancelEditBtn = el("button","btn btn-ghost","Cancel");
-      cancelEditBtn.onclick = function(){ state.editingRoundIndex = null; render(); };
-      editActions.appendChild(saveEditBtn); editActions.appendChild(cancelEditBtn);
-      editEntry.appendChild(editActions);
-      editWrap.appendChild(editEntry);
-      main.appendChild(editWrap);
-    } else if(!finished){
+    if(!isEditingRound && !finished){
       if(maxRoundsPlayed > 0){
         var undoBtn = el("button","btn btn-ghost","Undo Last Round");
+        undoBtn.style.marginTop = "14px";
         undoBtn.style.marginBottom = "10px";
         undoBtn.onclick = function(){
           if(confirm("Remove round "+maxRoundsPlayed+" for all players? This can't be undone.")){
@@ -1133,8 +1230,9 @@
         }
       };
       gameActions.appendChild(endBtn); gameActions.appendChild(abandonBtn);
+      if(maxRoundsPlayed === 0) gameActions.style.marginTop = "14px";
       main.appendChild(gameActions);
-    } else {
+    } else if(!isEditingRound && finished){
       var doneBtn = el("button","btn btn-primary","Back to Home");
       doneBtn.style.marginTop="16px";
       doneBtn.onclick = function(){ nav("home"); };
