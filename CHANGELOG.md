@@ -8,6 +8,88 @@ tracking started (2026-08-08) — individual dates for those earlier changes
 weren't reliably recorded, so they're bundled together as the starting point.
 Every entry from v1.1.0 onward has an accurate date.
 
+## [1.5.0] - 2026-08-14
+### Fixed
+- Root cause found for Remove Player, Undo Last Round, End Game Now, and
+  Discard Game all appearing to do nothing: every one of them relied on the
+  browser's native confirm() popup, which was apparently being silently
+  blocked in the reporting user's browser context. Every confirmation
+  dialog in the app (7 total, including roster delete and backup replace)
+  has been replaced with a custom in-app confirmation screen that doesn't
+  depend on that browser API at all.
+### Note
+- Also fixed a bug introduced while building this fix, before it shipped:
+  the new confirmation overlay was being added outside the app's normal
+  content area, and closing it wasn't removing it — which would have left
+  an invisible screen-covering layer blocking all future taps after using
+  any single confirmation. Caught and corrected before release.
+
+## [1.4.4] - 2026-08-14
+### Fixed
+- Add Player and Remove Player rows were plain `<div>` elements with a
+  JavaScript click handler — a pattern that can occasionally fail to
+  register taps reliably on iOS Safari. Switched both to real `<button>`
+  elements, which iOS guarantees will respond to taps. If this doesn't
+  fully resolve it, that's a strong signal something more unusual is going
+  on and worth investigating further together.
+
+## [1.4.3] - 2026-08-14
+### Changed
+- Remove Player and Add Player panels now stay open after each action
+  instead of closing immediately, so you can see the row disappear/appear
+  in place and add or remove multiple players without reopening the panel
+  each time. Previously, removing a player closed the whole panel right
+  away, which could look like the tap did nothing if you weren't scrolled
+  up to see the scorecard update.
+
+## [1.4.2] - 2026-08-14
+### Fixed
+- Player names were invisible (dark text on a dark box) in the Remove
+  Player and Add Player panels during an active game. Caused by those rows
+  inheriting a text color meant for the scorecard's cream background rather
+  than their own dark card background. Not a display/device issue — this
+  affected every device equally.
+
+## [1.4.1] - 2026-08-14
+### Changed
+- New home-screen icon: two dice in a muted dusty-blue/mauve palette,
+  replacing the earlier tally-mark design. Same filename (icon-180.png),
+  so only that image file needs re-uploading — index.html is unchanged.
+
+## [1.4.0] - 2026-08-14
+### Removed
+- Game templates feature entirely — no more Templates tile, no template
+  creation/editing/deletion, no "start from a template" step.
+### Changed
+- "New Game" now goes straight to game setup in one tap (name, end
+  condition, winner rule, players) instead of first asking whether to use a
+  template or go custom.
+- The game name field no longer shows an example placeholder like
+  "e.g. Friday Night Poker" — it's just blank.
+- "Resume Previous" (the banner that appears when a game is already in
+  progress) remains the way to get back into an unfinished game.
+
+## [1.3.0] - 2026-08-14
+### Added
+- Home screen version footer now shows the publish date next to the version
+  number (e.g. "v1.3.0 · Aug 14, 2026"), so anyone using the app — you or a
+  friend — can tell at a glance whether they're on a recent build.
+
+## [1.2.0] - 2026-08-14
+### Added
+- Player Stats screen (new home tile): leaderboard with games played, wins,
+  win %, and longest win streak per player, plus a head-to-head comparison
+  picker between any two players.
+- Share screen (new home tile): copyable app link, native iOS share sheet
+  (AirDrop/Messages/etc.), and a scannable QR code pointing to the app's URL.
+- "Play Again" button on any history game — rebuilds a new game with the
+  same settings and same players pre-selected (skips anyone no longer in
+  your roster, with a heads-up if that happens).
+- "− Remove Player" option in Table Tools during an active game, mirroring
+  "+ Add Player" — removes someone mid-game with a confirmation.
+- Custom home-screen icon (icon-180.png) — requires this file to be
+  uploaded to the repo alongside index.html, not just the HTML file alone.
+
 ## [1.1.1] - 2026-08-08
 ### Changed
 - Scorecard now defaults to "Sort: Rank" (highest/lowest current standing)
