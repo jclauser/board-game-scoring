@@ -8,6 +8,14 @@ tracking started (2026-08-08) — individual dates for those earlier changes
 weren't reliably recorded, so they're bundled together as the starting point.
 Every entry from v1.1.0 onward has an accurate date.
 
+## [1.6.0] - 2026-10-09
+### Added
+- Negative scores: a ± button now sits next to every score box (new
+  round and Fix a Round). Tap it to flip a score between positive and
+  negative. Reason: the iPhone number pad has no minus key, so negatives
+  couldn't be typed before. Typing "-" yourself still works on keyboards
+  that have it.
+
 ## [1.5.0] - 2026-08-14
 ### Fixed
 - Root cause found for Remove Player, Undo Last Round, End Game Now, and

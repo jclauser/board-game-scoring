@@ -212,8 +212,20 @@
   "use strict";
 
   var STORE_KEY = "tally_v1";
-  var APP_VERSION = "1.5.0";
-  var APP_VERSION_DATE = "2026-08-14";
+  function makeSignBtn(inp){
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = "\u00B1"; b.setAttribute("aria-label","Toggle negative");
+    b.style.cssText = "min-width:44px;height:40px;margin-right:6px;border-radius:8px;border:1px solid #888;background:#eee;color:#222;font-size:20px;font-weight:700;";
+    b.onclick = function(){
+      var v = String(inp.value).trim();
+      if(v === "" || v === "0"){ inp.value = "-"; inp.focus(); return; }
+      inp.value = (v.charAt(0) === "-") ? v.slice(1) : "-" + v;
+      inp.focus();
+    };
+    return b;
+  }
+  var APP_VERSION = "1.6.0";
+  var APP_VERSION_DATE = "2026-10-09";
   var APP_QR_DATA_URI = "data:image/png;base64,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";
   var PLAYER_COLORS = ["#E8A33D","#3FA796","#D9695F","#6E9BE8","#B285E0","#E0B23F",
                         "#5FBF7A","#E07FA8","#7FC7D9","#D98A4F","#8C9EE0","#C9D95F",
@@ -873,7 +885,8 @@
           row.appendChild(dot);
           row.appendChild(el("div","re-name", escapeHtml(p.name)));
           var inp = document.createElement("input");
-          inp.type="number"; inp.inputMode="numeric";
+          inp.type="text"; inp.inputMode="numeric"; inp.setAttribute("pattern","-?[0-9]*");
+          row.appendChild(makeSignBtn(inp));
           var existing = p.rounds[editR];
           inp.value = (existing !== undefined && existing !== null) ? existing : 0;
           editInputs[p.id] = inp;
@@ -973,7 +986,8 @@
         row.appendChild(dot);
         row.appendChild(el("div","re-name", escapeHtml(p.name)));
         var inp = document.createElement("input");
-        inp.type="number"; inp.inputMode="numeric"; inp.placeholder="0"; inp.value="";
+        inp.type="text"; inp.inputMode="numeric"; inp.setAttribute("pattern","-?[0-9]*"); inp.placeholder="0"; inp.value="";
+        row.appendChild(makeSignBtn(inp));
         inputs[p.id] = inp;
         row.appendChild(inp);
         entry.appendChild(row);
