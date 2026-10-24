@@ -8,6 +8,24 @@ tracking started (2026-08-08) — individual dates for those earlier changes
 weren't reliably recorded, so they're bundled together as the starting point.
 Every entry from v1.1.0 onward has an accurate date.
 
+## [1.7.0] - 2026-10-23
+### Added
+- New "Elimination" game type, built to match the rules of Dice Game 30
+  (tightarsetraveller.com/dice-game-30s). Scores count up and lowest wins.
+  A player is out when their score reaches the limit; out players stay on
+  the scorecard, greyed out with a ✕, and are skipped in later rounds.
+- One-tap "Use Dice Game 30 settings" button on game setup (limit 30,
+  at-or-above, last player left wins, lowest wins).
+- Settings: out score; out "at or above" vs "over" the limit (the site words
+  this both ways); game ends when one player is left, or when the first
+  player is out (the site's main version).
+- If the last players go out in the same round, the lowest score wins.
+- Fix a Round re-checks who is out, so a corrected score can bring a player
+  back in or knock someone out.
+### Note
+- Starting score is 0 (the site doesn't state one). Elimination games need
+  at least 2 players.
+
 ## [1.6.0] - 2026-10-09
 ### Added
 - Negative scores: a ± button now sits next to every score box (new
