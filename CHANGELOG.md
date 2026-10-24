@@ -8,6 +8,15 @@ tracking started (2026-08-08) — individual dates for those earlier changes
 weren't reliably recorded, so they're bundled together as the starting point.
 Every entry from v1.1.0 onward has an accurate date.
 
+## [1.7.1] - 2026-10-23
+### Changed
+- Elimination games now count DOWN: everyone starts at the starting score
+  (30 for Dice Game 30), points entered each round are taken off, and a
+  player is out at zero or below (or strictly below zero, if chosen). The
+  scorecard shows a "Start" row and a "Left" row. Last player left wins.
+  Previously the game counted up from 0, which didn't match how Jeff plays.
+- Setup wording updated to match (starting score, "zero or below").
+
 ## [1.7.0] - 2026-10-23
 ### Added
 - New "Elimination" game type, built to match the rules of Dice Game 30
