@@ -8,6 +8,26 @@ tracking started (2026-08-08) — individual dates for those earlier changes
 weren't reliably recorded, so they're bundled together as the starting point.
 Every entry from v1.1.0 onward has an accurate date.
 
+## [2.0.0] - 2026-12-25
+### Added
+- New Scoreboard design. The layout follows the number of players: full rows
+  (2-4), slim rows (5-6), two columns (7 or more).
+- Built-in number pad with +/- and Next player. Number keys work on a computer.
+- Standings button and leader line for groups of 5 or more.
+- One-tap setup for games you've played before, and Rematch.
+- Stats can be filtered by game. Players are ranked after 3 games.
+- Works offline after the first visit. The screen stays on while scoring where
+  the phone allows it.
+### Changed
+- A game no longer ends by itself. When the end is reached, choose Finish game
+  or Undo round, or keep scoring.
+- Each player keeps the same color in every new game.
+- Undo Round puts the scores back in the boxes instead of deleting them.
+- Backup and sharing moved to Settings.
+### Fixed
+- Timer sound now starts from the tap, so iPhones don't block it. Added a sound
+  test and a "Time's up" flash.
+
 ## [1.7.2] - 2026-12-25
 ### Fixed
 - Starting a new game no longer erases one in progress. You can save it to

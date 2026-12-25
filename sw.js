@@ -1,5 +1,5 @@
 // Always try the newest version first; use the saved copy when offline or the connection is slow.
-var CACHE = "scoring-preview";
+var CACHE = "scoring-app";
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.add(new Request("./", {cache:"reload"})); }).then(function(){ return self.skipWaiting(); }));
 });
