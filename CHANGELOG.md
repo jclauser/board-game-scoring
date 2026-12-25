@@ -8,6 +8,25 @@ tracking started (2026-08-08) — individual dates for those earlier changes
 weren't reliably recorded, so they're bundled together as the starting point.
 Every entry from v1.1.0 onward has an accurate date.
 
+## [1.7.2] - 2026-12-25
+### Fixed
+- Starting a new game no longer erases one in progress. You can save it to
+  history, discard it, or keep playing it.
+- Opening a past game while another is in progress now shows the right game.
+- A game that ended because of a typo can continue: correct the score, or tap
+  "Reopen this game" on the final screen.
+- Scores you've typed but not saved survive sorting, cancelling Undo, and
+  closing the app.
+- Editing a round leaves a late joiner's blank rounds blank.
+- Renaming a player updates past games, so stats stay in one place.
+- Removing players until one is left ends an elimination game.
+- The roster no longer accepts the same name twice.
+- "Who Goes First?" skips players who are out.
+### Changed
+- Late joiners start at 0 by default, and the group can type any starting
+  score. In elimination games it asks how many points they have left.
+- The browser's own pop-ups are gone; every message now appears in the app.
+
 ## [1.7.1] - 2026-10-23
 ### Changed
 - Elimination games now count DOWN: everyone starts at the starting score
