@@ -8,6 +8,13 @@ tracking started (2026-08-08) — individual dates for those earlier changes
 weren't reliably recorded, so they're bundled together as the starting point.
 Every entry from v1.1.0 onward has an accurate date.
 
+## [2.0.1] - 2026-12-25
+### Removed
+- The built-in Dice Game 30 button on the New game screen. The Elimination
+  game type is still available, so the game can be set up by hand.
+### Changed
+- With no past games to choose from, New game opens straight to the rules.
+
 ## [2.0.0] - 2026-12-25
 ### Added
 - New Scoreboard design. The layout follows the number of players: full rows
